@@ -11,8 +11,13 @@ const authRoutes = require('./routes/auth');
 const artworkRoutes = require('./routes/artworks');
 const commissionRoutes = require('./routes/commissions');
 const settingsRoutes = require('./routes/settings');
+const orderRoutes = require('./routes/orders');
+const uploadRoutes = require('./routes/upload');
 
 const app = express();
+
+// Trust proxy for rate limiting (required when behind proxy)
+app.set('trust proxy', 1);
 
 // Security middleware
 app.use(helmet());
@@ -61,6 +66,8 @@ app.use('/api/auth', authRoutes);
 app.use('/api/artworks', artworkRoutes);
 app.use('/api/commissions', commissionRoutes);
 app.use('/api/settings', settingsRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/upload', uploadRoutes);
 
 // Error handling middleware
 app.use((err, req, res, next) => {

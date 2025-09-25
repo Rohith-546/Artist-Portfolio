@@ -1,12 +1,14 @@
 import React, { createContext, useContext, useReducer, useEffect } from 'react';
-import { authAPI } from '../utils/api';
+import axios from 'axios';
+
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 const AuthContext = createContext();
 
 const initialState = {
-  user: null,
-  token: null,
-  isAuthenticated: false,
+  user: JSON.parse(localStorage.getItem('user')) || null,
+  token: localStorage.getItem('token') || null,
+  isAuthenticated: !!localStorage.getItem('token'),
   isLoading: true,
 };
 
@@ -37,6 +39,7 @@ const authReducer = (state, action) => {
       return {
         ...state,
         user: action.payload.user,
+        token: localStorage.getItem('token'), // Ensure token is maintained
         isAuthenticated: true,
         isLoading: false,
       };
@@ -48,6 +51,11 @@ const authReducer = (state, action) => {
         isAuthenticated: false,
         isLoading: false,
       };
+    case 'UPDATE_USER':
+      return {
+        ...state,
+        user: action.payload.user,
+      };
     default:
       return state;
   }
@@ -56,10 +64,21 @@ const authReducer = (state, action) => {
 export const AuthProvider = ({ children }) => {
   const [state, dispatch] = useReducer(authReducer, initialState);
 
+  // Set up axios defaults
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    }
+  }, [state.token]);
+
   // Check for existing token on app load
   useEffect(() => {
     const verifyToken = async () => {
       const token = localStorage.getItem('token');
+      const storedUser = localStorage.getItem('user');
+      
+      console.log('🔍 Verifying token on app load:', { token: !!token, storedUser: !!storedUser });
       
       if (!token) {
         dispatch({ type: 'SET_LOADING', payload: false });
@@ -67,15 +86,18 @@ export const AuthProvider = ({ children }) => {
       }
 
       try {
-        const response = await authAPI.verifyToken();
+        axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+        const response = await axios.get(`${API_BASE_URL}/auth/verify`);
+        console.log('✅ Token verification successful:', response.data);
         dispatch({ 
           type: 'VERIFY_SUCCESS', 
           payload: { user: response.data.user } 
         });
       } catch (error) {
-        console.error('Token verification failed:', error);
+        console.error('❌ Token verification failed:', error);
         localStorage.removeItem('token');
         localStorage.removeItem('user');
+        delete axios.defaults.headers.common['Authorization'];
         dispatch({ type: 'VERIFY_FAILED' });
       }
     };
@@ -83,38 +105,77 @@ export const AuthProvider = ({ children }) => {
     verifyToken();
   }, []);
 
-  const login = async (credentials) => {
+  // User registration
+  const register = async (userData) => {
     try {
-      const response = await authAPI.login(credentials);
+      const response = await axios.post(`${API_BASE_URL}/auth/register`, userData);
       const { token, user } = response.data;
 
       localStorage.setItem('token', token);
       localStorage.setItem('user', JSON.stringify(user));
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
 
       dispatch({ 
         type: 'LOGIN_SUCCESS', 
         payload: { user, token } 
       });
 
-      return { success: true };
+      return { success: true, user };
     } catch (error) {
-      console.error('Login error:', error);
-      return { 
-        success: false, 
-        error: error.response?.data?.message || 'Login failed' 
-      };
+      const message = error.response?.data?.message || 'Registration failed';
+      throw new Error(message);
     }
+  };
+
+  // Unified login function
+  const login = async (credentials, isAdmin = false) => {
+    try {
+      const endpoint = isAdmin ? `${API_BASE_URL}/auth/admin/login` : `${API_BASE_URL}/auth/login`;
+      const response = await axios.post(endpoint, credentials);
+      const { token, user } = response.data;
+
+      localStorage.setItem('token', token);
+      localStorage.setItem('user', JSON.stringify(user));
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+
+      dispatch({ 
+        type: 'LOGIN_SUCCESS', 
+        payload: { user, token } 
+      });
+
+      return { success: true, user };
+    } catch (error) {
+      const message = error.response?.data?.message || 'Login failed';
+      throw new Error(message);
+    }
+  };
+
+  // Admin login (kept for backward compatibility)
+  const adminLogin = async (credentials) => {
+    return await login(credentials, true);
+  };
+
+  const updateUser = (updatedUser) => {
+    localStorage.setItem('user', JSON.stringify(updatedUser));
+    dispatch({
+      type: 'UPDATE_USER',
+      payload: { user: updatedUser }
+    });
   };
 
   const logout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    delete axios.defaults.headers.common['Authorization'];
     dispatch({ type: 'LOGOUT' });
   };
 
   const value = {
     ...state,
     login,
+    register,
+    adminLogin,
+    updateUser,
     logout,
   };
 
@@ -133,4 +194,5 @@ export const useAuth = () => {
   return context;
 };
 
+export { AuthContext };
 export default AuthContext;

@@ -74,6 +74,11 @@ const createArtwork = async (req, res) => {
   try {
     const artworkData = req.body;
     
+    // Add uploaded images from middleware
+    if (req.uploadedImages && req.uploadedImages.length > 0) {
+      artworkData.images = req.uploadedImages;
+    }
+    
     const artwork = new Artwork(artworkData);
     await artwork.save();
 

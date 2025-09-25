@@ -11,6 +11,7 @@ const authRoutes = require('./routes/auth');
 const artworkRoutes = require('./routes/artworks');
 const commissionRoutes = require('./routes/commissions');
 const settingsRoutes = require('./routes/settings');
+const orderRoutes = require('./routes/orders');
 
 const app = express();
 
@@ -61,6 +62,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/artworks', artworkRoutes);
 app.use('/api/commissions', commissionRoutes);
 app.use('/api/settings', settingsRoutes);
+app.use('/api/orders', orderRoutes);
 
 // Error handling middleware
 app.use((err, req, res, next) => {
@@ -77,12 +79,24 @@ app.use('*', (req, res) => {
 });
 
 const PORT = process.env.PORT || 5000;
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/artist-portfolio';
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/artist-portfolio-db';
+
+// MongoDB connection options for MongoDB 8.2
+const mongooseOptions = {
+  useNewUrlParser: true,
+  useUnifiedTopology: true,
+  serverSelectionTimeoutMS: 5000, // Keep trying to send operations for 5 seconds
+  socketTimeoutMS: 45000, // Close sockets after 45 seconds of inactivity
+  family: 4 // Use IPv4, skip trying IPv6
+};
 
 // Connect to MongoDB
-mongoose.connect(MONGODB_URI)
+console.log('🔄 Connecting to MongoDB...');
+mongoose.connect(MONGODB_URI, mongooseOptions)
   .then(() => {
     console.log('✅ Connected to MongoDB');
+    console.log(`📊 Database: artist-portfolio-db`);
+    console.log(`🔗 MongoDB URI: ${MONGODB_URI}`);
     app.listen(PORT, () => {
       console.log(`🚀 Server running on port ${PORT}`);
       console.log(`📝 API Health Check: http://localhost:${PORT}/api/health`);

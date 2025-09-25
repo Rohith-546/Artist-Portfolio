@@ -1,15 +1,46 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeftIcon, TagIcon, CalendarIcon } from '@heroicons/react/24/outline';
-import { getArtworkById } from '../data/mockArtworks';
+import axios from 'axios';
 import { formatPrice, getMediumColor } from '../utils/helpers';
 import ImageWithFallback from '../components/ImageWithFallback';
 
 const ArtworkDetail = () => {
   const { id } = useParams();
-  const artwork = getArtworkById(id);
+  const [artwork, setArtwork] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  if (!artwork) {
+  useEffect(() => {
+    fetchArtwork();
+  }, [id]);
+
+  const fetchArtwork = async () => {
+    try {
+      const response = await axios.get(`/api/artworks/${id}`);
+      console.log('Fetched artwork:', response.data);
+      console.log('Artwork images:', response.data.images);
+      setArtwork(response.data);
+    } catch (error) {
+      console.error('Error fetching artwork:', error);
+      setError('Failed to load artwork');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading artwork...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !artwork) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
@@ -47,19 +78,19 @@ const ArtworkDetail = () => {
               <div className="space-y-4">
                 <div className="aspect-w-4 aspect-h-3">
                   <ImageWithFallback
-                    src={artwork.images.main}
-                    fallback={artwork.images.fallback}
+                    src={artwork.images?.[0]?.url || '/images/placeholder.jpg'}
+                    fallback="/images/placeholder.jpg"
                     alt={artwork.title}
                     className="w-full h-96 object-cover rounded-lg shadow-lg"
                   />
                 </div>
                 
-                {artwork.images.thumbnails && artwork.images.thumbnails.length > 1 && (
+                {artwork.images && artwork.images.length > 1 && (
                   <div className="grid grid-cols-3 gap-4">
-                    {artwork.images.thumbnails.slice(1, 4).map((image, index) => (
+                    {artwork.images.slice(1, 4).map((image, index) => (
                       <img
                         key={index}
-                        src={image}
+                        src={image.url || '/images/placeholder.jpg'}
                         alt={`${artwork.title} - View ${index + 2}`}
                         className="w-full h-24 object-cover rounded-lg shadow cursor-pointer hover:shadow-lg transition-shadow duration-200"
                       />
@@ -84,10 +115,10 @@ const ArtworkDetail = () => {
                   
                   <span className="inline-flex items-center text-gray-600">
                     <CalendarIcon className="h-4 w-4 mr-1" />
-                    {artwork.yearCreated}
+                    {artwork.year}
                   </span>
                   
-                  {artwork.isAvailable && artwork.price && (
+                  {artwork.isForSale && artwork.price && (
                     <span className="text-2xl font-bold text-primary-600">
                       {formatPrice(artwork.price)}
                     </span>
@@ -103,24 +134,6 @@ const ArtworkDetail = () => {
                   </p>
                 </div>
 
-                {artwork.inspiration && (
-                  <div>
-                    <h2 className="text-lg font-semibold text-gray-900 mb-3">Inspiration</h2>
-                    <p className="text-gray-600 leading-relaxed">
-                      {artwork.inspiration}
-                    </p>
-                  </div>
-                )}
-
-                {artwork.technique && (
-                  <div>
-                    <h2 className="text-lg font-semibold text-gray-900 mb-3">Technique</h2>
-                    <p className="text-gray-600 leading-relaxed">
-                      {artwork.technique}
-                    </p>
-                  </div>
-                )}
-
                 <div className="grid grid-cols-2 gap-6">
                   <div>
                     <h3 className="text-sm font-medium text-gray-900 mb-2">Medium</h3>
@@ -129,17 +142,17 @@ const ArtworkDetail = () => {
                   
                   <div>
                     <h3 className="text-sm font-medium text-gray-900 mb-2">Dimensions</h3>
-                    <p className="text-gray-600">{artwork.dimensions}</p>
+                    <p className="text-gray-600">{artwork.size}</p>
                   </div>
                   
                   <div>
                     <h3 className="text-sm font-medium text-gray-900 mb-2">Year</h3>
-                    <p className="text-gray-600">{artwork.yearCreated}</p>
+                    <p className="text-gray-600">{artwork.year}</p>
                   </div>
                   
                   <div>
                     <h3 className="text-sm font-medium text-gray-900 mb-2">Category</h3>
-                    <p className="text-gray-600 capitalize">{artwork.category}</p>
+                    <p className="text-gray-600 capitalize">{artwork.genre}</p>
                   </div>
                   
                   <div>

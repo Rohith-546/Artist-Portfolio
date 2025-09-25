@@ -1,13 +1,30 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRightIcon, PaintBrushIcon, SparklesIcon, HeartIcon } from '@heroicons/react/24/outline';
-import { getFeaturedArtworks } from '../data/mockArtworks';
+import axios from 'axios';
 import ImageWithFallback from '../components/ImageWithFallback';
 
 const Home = () => {
-  // Get featured artworks from mock data
-  const featuredArtworks = getFeaturedArtworks();
+  const [featuredArtworks, setFeaturedArtworks] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // Fetch featured artworks from API
+  useEffect(() => {
+    fetchFeaturedArtworks();
+  }, []);
+
+  const fetchFeaturedArtworks = async () => {
+    try {
+      const response = await axios.get('/api/artworks?limit=6');
+      setFeaturedArtworks(response.data.artworks || []);
+    } catch (error) {
+      console.error('Error fetching featured artworks:', error);
+      setFeaturedArtworks([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Animation variants
   const containerVariants = {
@@ -208,7 +225,23 @@ const Home = () => {
       </motion.section>
 
       {/* Featured Artworks Section */}
-      {featuredArtworks.length > 0 && (
+      {loading ? (
+        <section className="section-padding bg-gray-50">
+          <div className="container-max">
+            <div className="text-center mb-16">
+              <h2 className="text-4xl font-serif font-bold text-gray-900 mb-4">
+                Featured Artworks
+              </h2>
+              <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+                Loading our beautiful artworks...
+              </p>
+            </div>
+            <div className="flex justify-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+            </div>
+          </div>
+        </section>
+      ) : featuredArtworks.length > 0 && (
         <section className="section-padding bg-gray-50">
           <div className="container-max">
             <div className="text-center mb-16">
@@ -224,15 +257,15 @@ const Home = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {featuredArtworks.map((artwork, index) => (
                 <Link 
-                  key={artwork.id} 
-                  to={`/artwork/${artwork.id}`}
+                  key={artwork._id} 
+                  to={`/artwork/${artwork._id}`}
                   className="card-hover animate-slide-up"
                   style={{ animationDelay: `${index * 0.1}s` }}
                 >
                   <div className="aspect-w-4 aspect-h-3">
                     <ImageWithFallback
-                      src={artwork.images.main}
-                      fallback={artwork.images.fallback}
+                      src={artwork.images?.[0]?.url || '/images/placeholder.jpg'}
+                      fallback="/images/placeholder.jpg"
                       alt={artwork.title}
                       className="w-full h-64 object-cover"
                     />

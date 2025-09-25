@@ -1,18 +1,38 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FunnelIcon } from '@heroicons/react/24/outline';
-import { mockArtworks } from '../data/mockArtworks';
+import axios from 'axios';
 import { formatPrice, getMediumColor } from '../utils/helpers';
 import ImageWithFallback from '../components/ImageWithFallback';
 
 const Gallery = () => {
+  const [artworks, setArtworks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [filters, setFilters] = useState({
     medium: 'All',
     category: 'All',
     page: 1,
   });
   const [showFilters, setShowFilters] = useState(false);
+
+  useEffect(() => {
+    fetchArtworks();
+  }, []);
+
+  const fetchArtworks = async () => {
+    try {
+      const response = await axios.get('/api/artworks');
+      setArtworks(response.data.artworks || response.data || []);
+    } catch (error) {
+      console.error('Error fetching artworks:', error);
+      setError('Failed to load artworks');
+      setArtworks([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Animation variants
   const containerVariants = {
@@ -65,7 +85,7 @@ const Gallery = () => {
 
   // Filter artworks based on selected filters
   const filteredArtworks = useMemo(() => {
-    let filtered = mockArtworks.filter(artwork => artwork.isAvailable);
+    let filtered = artworks.filter(artwork => artwork.isVisible);
     
     if (filters.medium !== 'All') {
       filtered = filtered.filter(artwork => 
@@ -74,11 +94,11 @@ const Gallery = () => {
     }
     
     if (filters.category !== 'All') {
-      filtered = filtered.filter(artwork => artwork.category === filters.category);
+      filtered = filtered.filter(artwork => artwork.genre === filters.category);
     }
     
     return filtered;
-  }, [filters]);
+  }, [artworks, filters]);
 
   const mediums = ['All', 'Oil', 'Acrylic', 'Mixed Media', 'Watercolor'];
   const categories = ['All', 'landscape', 'seascape', 'cityscape', 'portrait', 'abstract'];
@@ -248,7 +268,22 @@ const Gallery = () => {
         animate="visible"
       >
         <div className="container-max">
-          {filteredArtworks.length > 0 ? (
+          {loading ? (
+            <div className="text-center py-12">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
+              <p className="mt-4 text-gray-600">Loading artworks...</p>
+            </div>
+          ) : error ? (
+            <div className="text-center py-12">
+              <p className="text-red-600 text-lg">{error}</p>
+              <button
+                onClick={fetchArtworks}
+                className="mt-4 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors duration-200"
+              >
+                Retry
+              </button>
+            </div>
+          ) : filteredArtworks.length > 0 ? (
             <>
               <motion.div 
                 className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
@@ -259,7 +294,7 @@ const Gallery = () => {
                 <AnimatePresence>
                   {filteredArtworks.map((artwork, index) => (
                     <motion.div
-                      key={artwork.id}
+                      key={artwork._id}
                       variants={cardVariants}
                       initial="hidden"
                       animate="visible"
@@ -273,7 +308,7 @@ const Gallery = () => {
                       whileTap={{ scale: 0.98 }}
                     >
                       <Link
-                        to={`/artwork/${artwork.id}`}
+                        to={`/artwork/${artwork._id}`}
                         className="block bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow duration-300"
                       >
                         <motion.div 
@@ -282,8 +317,8 @@ const Gallery = () => {
                           transition={{ duration: 0.4 }}
                         >
                           <ImageWithFallback
-                            src={artwork.images.main}
-                            fallback={artwork.images.fallback}
+                            src={artwork.images?.[0]?.url || '/images/placeholder.jpg'}
+                            fallback="/images/placeholder.jpg"
                             alt={artwork.title}
                             className="w-full h-64 object-cover transition-transform duration-300"
                             loading="lazy"
@@ -292,7 +327,7 @@ const Gallery = () => {
                             className="absolute inset-0 bg-black bg-opacity-0 hover:bg-opacity-20 transition-all duration-300"
                             whileHover={{ opacity: 1 }}
                           />
-                          {artwork.isAvailable && artwork.price && (
+                          {artwork.isForSale && artwork.price && (
                             <motion.div 
                               className="absolute top-3 right-3 bg-primary-600 text-white px-2 py-1 rounded-md text-sm font-medium"
                               initial={{ opacity: 0, scale: 0.8 }}
@@ -334,19 +369,26 @@ const Gallery = () => {
                             >
                               {artwork.medium}
                             </motion.span>
-                            <span className="text-sm text-gray-500">{artwork.yearCreated}</span>
+                            <span className="text-sm text-gray-500">{artwork.year}</span>
                           </div>
                           <p className="text-gray-600 text-sm line-clamp-2">
                             {artwork.description}
                           </p>
                           <div className="flex items-center justify-between mt-2">
                             <p className="text-gray-500 text-xs">
-                              {artwork.dimensions}
+                              {artwork.size}
                             </p>
                             <span className="text-xs text-gray-400 capitalize">
-                              {artwork.category}
+                              {artwork.genre}
                             </span>
                           </div>
+                          {artwork.isForSale && artwork.price && (
+                            <div className="mt-2 text-right">
+                              <span className="text-lg font-bold text-green-600">
+                                ${artwork.price}
+                              </span>
+                            </div>
+                          )}
                         </motion.div>
                       </Link>
                     </motion.div>

@@ -2,42 +2,70 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
 const userSchema = new mongoose.Schema({
+  name: {
+    type: String,
+    required: [true, 'Name is required'],
+    trim: true,
+    maxlength: [100, 'Name cannot be more than 100 characters']
+  },
   username: {
     type: String,
-    required: true,
     unique: true,
     trim: true,
     minlength: 3,
-    maxlength: 30
+    maxlength: 30,
+    sparse: true // Allows null values while maintaining uniqueness
   },
   email: {
     type: String,
-    required: true,
+    required: [true, 'Email is required'],
     unique: true,
-    trim: true,
-    lowercase: true
+    lowercase: true,
+    match: [/^\S+@\S+\.\S+$/, 'Please enter a valid email']
+  },
+  phone: {
+    type: String,
+    required: [true, 'Phone number is required'],
+    unique: true,
+    match: [/^\+?[\d\s-()]+$/, 'Please enter a valid phone number']
   },
   password: {
     type: String,
-    required: true,
-    minlength: 6
+    required: [true, 'Password is required'],
+    minlength: [6, 'Password must be at least 6 characters']
   },
   role: {
     type: String,
-    enum: ['artist', 'admin'],
-    default: 'artist'
+    enum: ['user', 'admin', 'artist'],
+    default: 'user'
   },
   isActive: {
     type: Boolean,
     default: true
   },
+  avatar: {
+    type: String,
+    default: null
+  },
+  address: {
+    street: String,
+    city: String,
+    state: String,
+    zipCode: String,
+    country: String
+  },
+  preferences: {
+    notifications: {
+      email: { type: Boolean, default: true },
+      sms: { type: Boolean, default: false }
+    },
+    newsletter: { type: Boolean, default: false }
+  },
   lastLogin: {
     type: Date
-  },
-  createdAt: {
-    type: Date,
-    default: Date.now
   }
+}, {
+  timestamps: true
 });
 
 userSchema.pre('save', async function(next) {
@@ -54,6 +82,16 @@ userSchema.pre('save', async function(next) {
 
 userSchema.methods.comparePassword = async function(candidatePassword) {
   return bcrypt.compare(candidatePassword, this.password);
+};
+
+// Method to find user by email or phone
+userSchema.statics.findByEmailOrPhone = function(identifier) {
+  return this.findOne({
+    $or: [
+      { email: identifier.toLowerCase() },
+      { phone: identifier }
+    ]
+  });
 };
 
 userSchema.methods.toJSON = function() {

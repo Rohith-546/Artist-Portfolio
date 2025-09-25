@@ -6,6 +6,9 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
+    "dev-clean": "nodemon src/server-clean.js",
+    "init-db": "node init-database.js",
+    "test-db": "node test-connection.js",
     "test": "jest",
     "seed": "node src/utils/seed.js"
   },

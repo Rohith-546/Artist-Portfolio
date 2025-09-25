@@ -128,10 +128,130 @@ const validateSettings = [
   handleValidationErrors
 ];
 
+const validateRegister = [
+  body('name')
+    .trim()
+    .notEmpty()
+    .withMessage('Name is required')
+    .isLength({ min: 2, max: 100 })
+    .withMessage('Name must be between 2 and 100 characters'),
+  
+  body('email')
+    .trim()
+    .isEmail()
+    .withMessage('Please provide a valid email')
+    .normalizeEmail(),
+  
+  body('phone')
+    .trim()
+    .notEmpty()
+    .withMessage('Phone number is required')
+    .matches(/^\+?[\d\s-()]+$/)
+    .withMessage('Please provide a valid phone number'),
+  
+  body('password')
+    .isLength({ min: 6 })
+    .withMessage('Password must be at least 6 characters long'),
+  
+  handleValidationErrors
+];
+
+const validateUserLogin = [
+  body('identifier')
+    .trim()
+    .notEmpty()
+    .withMessage('Email or phone number is required'),
+  
+  body('password')
+    .notEmpty()
+    .withMessage('Password is required'),
+  
+  handleValidationErrors
+];
+
+const validateCreateOrder = [
+  body('artworkType')
+    .notEmpty()
+    .withMessage('Artwork type is required')
+    .isIn(['portrait', 'landscape', 'abstract', 'still-life', 'custom', 'digital', 'traditional'])
+    .withMessage('Invalid artwork type'),
+  
+  body('medium')
+    .notEmpty()
+    .withMessage('Medium is required')
+    .isIn(['oil', 'watercolor', 'acrylic', 'digital', 'charcoal', 'pencil', 'mixed-media'])
+    .withMessage('Invalid medium'),
+  
+  body('size')
+    .notEmpty()
+    .withMessage('Size is required')
+    .isIn(['S', 'M', 'L', 'XL', 'custom'])
+    .withMessage('Invalid size'),
+  
+  body('numberOfPersons')
+    .optional()
+    .isInt({ min: 1, max: 10 })
+    .withMessage('Number of persons must be between 1 and 10'),
+  
+  body('description')
+    .trim()
+    .notEmpty()
+    .withMessage('Description is required')
+    .isLength({ min: 10, max: 2000 })
+    .withMessage('Description must be between 10 and 2000 characters'),
+  
+  body('specialInstructions')
+    .optional()
+    .trim()
+    .isLength({ max: 1000 })
+    .withMessage('Special instructions cannot exceed 1000 characters'),
+  
+  body('urgency')
+    .optional()
+    .isIn(['low', 'medium', 'high'])
+    .withMessage('Invalid urgency level'),
+  
+  handleValidationErrors
+];
+
+const validateUpdateOrderStatus = [
+  body('status')
+    .optional()
+    .isIn([
+      'pending', 'reviewing', 'quoted', 'accepted', 'rejected',
+      'in-progress', 'review', 'revisions', 'completed', 'delivered', 'cancelled'
+    ])
+    .withMessage('Invalid order status'),
+  
+  body('message')
+    .optional()
+    .trim()
+    .isLength({ min: 1, max: 1000 })
+    .withMessage('Message must be between 1 and 1000 characters'),
+  
+  handleValidationErrors
+];
+
+const validateAddMessage = [
+  body('message')
+    .trim()
+    .notEmpty()
+    .withMessage('Message is required')
+    .isLength({ min: 1, max: 1000 })
+    .withMessage('Message must be between 1 and 1000 characters'),
+  
+  handleValidationErrors
+];
+
 module.exports = {
   validateArtwork,
   validateCommission,
   validateLogin,
   validateSettings,
+  validateRegister,
+  validateUserLogin,
+  validateCreateOrder,
+  validateUpdateOrderStatus,
+  validateAddMessage,
   handleValidationErrors
 };

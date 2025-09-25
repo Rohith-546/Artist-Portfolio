@@ -14,7 +14,15 @@ import About from './pages/About';
 import Contact from './pages/Contact';
 import Commission from './pages/Commission';
 import Login from './pages/Login';
+import Register from './pages/Register';
+import AdminLogin from './pages/AdminLogin';
 import Dashboard from './pages/Dashboard';
+import UserDashboard from './pages/UserDashboard';
+import CreateOrder from './pages/CreateOrder';
+import Orders from './pages/Orders';
+import AdminDashboard from './pages/AdminDashboard';
+import AddArtwork from './pages/AddArtwork';
+import Profile from './pages/Profile';
 import ProtectedRoute from './components/ProtectedRoute';
 
 const queryClient = new QueryClient({
@@ -41,12 +49,58 @@ function App() {
                 <Route path="/about" element={<About />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/commission" element={<Commission />} />
+                
+                {/* Authentication Routes */}
                 <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+                <Route path="/admin/login" element={<Login />} />
+                
+                {/* Protected Routes */}
                 <Route 
-                  path="/dashboard/*" 
+                  path="/dashboard" 
                   element={
                     <ProtectedRoute>
-                      <Dashboard />
+                      <UserDashboard />
+                    </ProtectedRoute>
+                  } 
+                />
+                <Route 
+                  path="/create-order" 
+                  element={
+                    <ProtectedRoute>
+                      <CreateOrder />
+                    </ProtectedRoute>
+                  } 
+                />
+                <Route 
+                  path="/orders" 
+                  element={
+                    <ProtectedRoute>
+                      <Orders />
+                    </ProtectedRoute>
+                  } 
+                />
+                <Route 
+                  path="/profile" 
+                  element={
+                    <ProtectedRoute>
+                      <Profile />
+                    </ProtectedRoute>
+                  } 
+                />
+                <Route 
+                  path="/admin/dashboard" 
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AdminDashboard />
+                    </ProtectedRoute>
+                  } 
+                />
+                <Route 
+                  path="/admin/artworks/add" 
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AddArtwork />
                     </ProtectedRoute>
                   } 
                 />
